@@ -11,14 +11,14 @@ import { newInventoryItemAndTransaction } from "./newInvetoryItemTransactions";
 export async function addNewInventoryItem(
   formData: FormData
 ) {
- 
 
+  console.log("recieved data----------------------------", formData)
   try {
     // FORM VALUES
 
-const purchaseMappings = JSON.parse(
-  formData.get("purchaseMappings") as string
-);
+    const purchaseMappings = JSON.parse(
+      formData.get("purchaseMappings") as string
+    );
 
     const name =
       (formData.get("name") as string)?.trim() ||
@@ -35,6 +35,8 @@ const purchaseMappings = JSON.parse(
           "barcode"
         ) as string | null
       )?.trim() || "";
+
+    const purchaseUnit = formData.get("purchaseUnit") as InventoryUnit;
 
     // const purchaseUnit = formData.get(
     //   "purchaseUnit"
@@ -76,10 +78,10 @@ const purchaseMappings = JSON.parse(
         ) as string | null
       ) || "";
 
-   const supplierIds =
-  formData.getAll(
-    "supplierIds"
-  ) as string[];
+    const supplierIds =
+      formData.getAll(
+        "supplierIds"
+      ) as string[];
 
 
     const isActive =
@@ -100,36 +102,36 @@ const purchaseMappings = JSON.parse(
 
 
     // VALIDATION OBJECT
- const receivedData = {
-  name,
-  sku: cleanedSku,
-  barcode: cleanedBarcode,
+    const receivedData = {
+      name,
+      sku: cleanedSku,
+      barcode: cleanedBarcode,
 
-  //purchaseUnit,
-  consumptionUnit,
- // conversionFactor,
-purchaseMappings,
-  currentStock,
-  minStock,
+      purchaseUnit,
+      consumptionUnit,
+      // conversionFactor,
+      purchaseMappings,
+      currentStock,
+      minStock,
 
-  costPrice,
-  sellingPrice,
+      costPrice,
+      sellingPrice,
 
-  categoryId,
+      categoryId,
 
-  supplierIds,
+      supplierIds,
 
-  isActive,
-};
+      isActive,
+    };
     // ZOD VALIDATION
     const result =
       newInventorySchema.safeParse(
         receivedData
       );
 
-      if (!result.success) {
-  console.log(result.error.issues);
-}
+    if (!result.success) {
+      console.log(result.error.issues);
+    }
 
     // if (!result.success) {
     //   const zodErrors: Record<
@@ -226,133 +228,136 @@ purchaseMappings,
 
     // FIRESTORE DATA
     const data = {
-  name,
-  nameLower: normalizedName,
+      name,
+      nameLower: normalizedName,
 
-  sku: cleanedSku,
-  barcode: cleanedBarcode,
+      sku: cleanedSku,
+      barcode: cleanedBarcode,
 
-  consumptionUnit,
+      consumptionUnit,
+      purchaseUnit,
+      purchaseMappings,
 
-  purchaseMappings,
+      currentStock,
+      minStock,
 
-  currentStock,
-  minStock,
-
-  costPrice,
-  sellingPrice,
-
-  categoryId,
-
-  isActive,
-
-  createdAt:
-    admin.firestore.FieldValue.serverTimestamp(),
-
-  updatedAt:
-    admin.firestore.FieldValue.serverTimestamp(),
-};
-
- 
-
- // SAVE TO FIRESTORE
-const docRef = await adminDb
-  .collection("inventoryItems")
-  .add(data);
-
-const inventoryItemId = docRef.id;
-
-// =====================================
-// CREATE SUPPLIER MAPPINGS
-// =====================================
-
-for (const supplierId of supplierIds) {
-  const supplierFormData = new FormData();
-
-  supplierFormData.append(
-    "inventoryItemId",
-    inventoryItemId
-  );
-
-  supplierFormData.append(
-    "supplierId",
-    supplierId
-  );
-
-  supplierFormData.append(
-    "preferred",
-    "false"
-  );
-
-  supplierFormData.append(
-    "isActive",
-    "true"
-  );
-
-  await addInventoryItemSupplier(
-    supplierFormData
-  );
-}
-
-// =====================================
-// OPENING STOCK TRANSACTION
-// =====================================
-
-if (currentStock > 0) {
-  await newInventoryItemAndTransaction({
-    inventoryItemId,
-
-    type: "OPENING_STOCK",
-
-    direction: "IN",
-
-    // Internal stock (already converted to consumption unit)
-    quantity: currentStock,
-
-    // Cost per consumption unit
-    unitCost: 0,
-      // conversionFactor > 0
-      //   ? costPrice / conversionFactor
-      //   : costPrice,
-
-    // Original values entered by user
-    purchaseQuantity:
-      Number(
-        formData.get("currentStock")
-      ) || 0,
-
-    //purchaseUnit,
-
-    // Cost per purchase unit
-    purchaseUnitCost:
       costPrice,
+      sellingPrice,
 
-    //conversionFactor,
+      categoryId,
 
-    paymentStatus: "PAID",
+      // SAVE SUPPLIER IDS
+      supplierIds,
 
-    paidAmount:
-      (Number(
-        formData.get("currentStock")
-      ) || 0) * costPrice,
+      isActive,
 
-    note:
-      "Opening stock during inventory creation",
+      createdAt:
+        admin.firestore.FieldValue.serverTimestamp(),
 
-    createdBy: "admin",
+      updatedAt:
+        admin.firestore.FieldValue.serverTimestamp(),
+    };
 
-    referenceId:
-      inventoryItemId,
 
-    referenceType: "MANUAL",
-  });
-}
 
-// REVALIDATE
-revalidateTag(
-  "inventory-items",
-  "max"
-);
+    // SAVE TO FIRESTORE
+    const docRef = await adminDb
+      .collection("inventoryItems")
+      .add(data);
+
+    const inventoryItemId = docRef.id;
+
+    // =====================================
+    // CREATE SUPPLIER MAPPINGS
+    // =====================================
+
+    for (const supplierId of supplierIds) {
+      const supplierFormData = new FormData();
+
+      supplierFormData.append(
+        "inventoryItemId",
+        inventoryItemId
+      );
+
+      supplierFormData.append(
+        "supplierId",
+        supplierId
+      );
+
+      supplierFormData.append(
+        "preferred",
+        "false"
+      );
+
+      supplierFormData.append(
+        "isActive",
+        "true"
+      );
+
+      await addInventoryItemSupplier(
+        supplierFormData
+      );
+    }
+
+    // =====================================
+    // OPENING STOCK TRANSACTION
+    // =====================================
+
+    if (currentStock > 0) {
+      await newInventoryItemAndTransaction({
+        inventoryItemId,
+
+        type: "OPENING_STOCK",
+
+        direction: "IN",
+
+        // Internal stock (already converted to consumption unit)
+        quantity: currentStock,
+
+        // Cost per consumption unit
+        unitCost: 0,
+        // conversionFactor > 0
+        //   ? costPrice / conversionFactor
+        //   : costPrice,
+
+        // Original values entered by user
+        purchaseQuantity:
+          Number(
+            formData.get("currentStock")
+          ) || 0,
+
+        //purchaseUnit,
+
+        // Cost per purchase unit
+        purchaseUnitCost:
+          costPrice,
+
+        //conversionFactor,
+
+        paymentStatus: "PAID",
+
+        paidAmount:
+          (Number(
+            formData.get("currentStock")
+          ) || 0) * costPrice,
+
+        note:
+          "Opening stock during inventory creation",
+
+        createdBy: "admin",
+
+        referenceId:
+          inventoryItemId,
+
+        referenceType: "MANUAL",
+      });
+    }
+
+    // REVALIDATE
+    revalidateTag(
+      "inventory-items",
+      "max"
+    );
 
     revalidatePath(
       "/admin/inventory"

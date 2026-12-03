@@ -5,7 +5,7 @@ import { adminDb } from "@/lib/firebaseAdmin";
 import { ProductStock } from "@/lib/types/productStockType";
 
 export async function fetchProductsStock(): Promise<ProductStock[]> {
-  
+
   try {
     const snapshot = await adminDb
       .collection("productStock")
@@ -16,13 +16,14 @@ export async function fetchProductsStock(): Promise<ProductStock[]> {
     return snapshot.docs.map((doc) => {
       const data = doc.data() as ProductStock;
 
-       
+console.log("daata in server-------------------",data)
 
       return {
         id: doc.id,
 
         // SNAPSHOT
         name: data.name ?? "",
+        image: data.image ?? "",
         categoryId: data.categoryId ?? "",
         categoryName: data.categoryName ?? "",
 
@@ -37,10 +38,10 @@ export async function fetchProductsStock(): Promise<ProductStock[]> {
 
         // PRICING
         sellingPrice: data.sellingPrice ?? 0,
-       wholesalePrice: data.wholesalePrice ?? undefined,
+        wholesalePrice: data.wholesalePrice ?? undefined,
         costPrice: data.costPrice ?? 0,
-        avgCost: data.avgCost ??  0,
-
+        avgCost: data.avgCost ?? 0,
+        stockValue: data.stockValue ?? 0,
         // UNIT
         sellingUnit: data.sellingUnit ?? "kg",
 
@@ -51,15 +52,15 @@ export async function fetchProductsStock(): Promise<ProductStock[]> {
           data.allowNegativeStock ?? false,
 
         // META
-updatedAt:
-  data.updatedAt &&
-  typeof data.updatedAt === "object" &&
-  typeof (data.updatedAt as any).toMillis === "function"
-    ? (data.updatedAt as any).toMillis()
-    : typeof data.updatedAt === "number"
-    ? data.updatedAt
-    : Date.now(),
-// updatedAt: data.updatedAt?.toDate().toISOString() || '',
+        updatedAt:
+          data.updatedAt &&
+            typeof data.updatedAt === "object" &&
+            typeof (data.updatedAt as any).toMillis === "function"
+            ? (data.updatedAt as any).toMillis()
+            : typeof data.updatedAt === "number"
+              ? data.updatedAt
+              : Date.now(),
+        // updatedAt: data.updatedAt?.toDate().toISOString() || '',
 
       };
     });
