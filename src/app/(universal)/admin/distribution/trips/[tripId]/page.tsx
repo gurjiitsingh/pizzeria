@@ -84,18 +84,40 @@ export default function DistributionTripDetailPage() {
   }
 
 
-  function formatDate(date?: Date) {
+  // function formatDate(date?: Date) {
 
-    if (!date) return "-";
+  //   if (!date) return "-";
 
-    return new Intl.DateTimeFormat(
-      "en-IN",
-      {
-        dateStyle: "medium",
-        timeStyle: "short",
-      }
-    ).format(date);
+  //   return new Intl.DateTimeFormat(
+  //     "en-IN",
+  //     {
+  //       dateStyle: "medium",
+  //       timeStyle: "short",
+  //     }
+  //   ).format(date);
+  // }
+
+  function formatDate(value: any) {
+  if (!value) return "-";
+
+  const date =
+    value instanceof Date
+      ? value
+      : typeof value === "string" || typeof value === "number"
+        ? new Date(value)
+        : value?.toDate
+          ? value.toDate()
+          : null;
+
+  if (!date || Number.isNaN(date.getTime())) {
+    return "-";
   }
+
+  return new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+}
 
 
   function statusClass(status: string) {
@@ -168,11 +190,11 @@ export default function DistributionTripDetailPage() {
         {/* BACK */}
         {/* ===================================== */}
 
- <div className="flex items-center justify-between">
+<div className="flex items-center justify-between">
 
   {/* Back */}
   <Link
-    href="/admin/distribution/trips"
+    href="/admin/distribution/vehicle-trip-accounts"
     className="
       inline-flex
       items-center
@@ -196,34 +218,29 @@ export default function DistributionTripDetailPage() {
     <span>Back to Trips</span>
   </Link>
 
-
-  {/* Settlement */}
-  <Link
-    href={`/admin/distribution/trips/${encodeURIComponent(
-      tripId
-    )}/settle`}
-  >
-    <Button
-      className="
-      bg-red-600
-        inline-flex
-        items-center
-        gap-2
-        rounded-lg
-        px-5
-        py-2.5
-        font-semibold
-        shadow-sm
-      "
-    >
-      <span>💰</span>
-      <span>
-        {trip.status === "SETTLED"
-          ? "View Settlement"
-          : "Settle Trip"}
-      </span>
-    </Button>
-  </Link>
+  {/* Print Complete Trip */}
+<Link
+  href={`/distribution/items/loads/${encodeURIComponent(tripId)}/print`}
+  target="_blank"
+  className="
+    inline-flex
+    items-center
+    gap-2
+    rounded-lg
+    bg-blue-600
+    px-5
+    py-2.5
+    text-sm
+    font-semibold
+    text-white
+    shadow-sm
+    transition
+    hover:bg-blue-700
+  "
+>
+  <span>🖨️</span>
+  <span>Print Trip Report</span>
+</Link>
 
 </div>
         {/* ===================================== */}

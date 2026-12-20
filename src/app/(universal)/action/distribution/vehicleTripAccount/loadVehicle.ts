@@ -230,7 +230,7 @@ export async function loadVehicle({
       // =================================================
       // 2. DETERMINE TRIP
       // =================================================
-     
+
       let tripId: string;
       let isNewTrip = false;
 
@@ -477,38 +477,33 @@ export async function loadVehicle({
         // ADD TO VEHICLE STOCK
         // ---------------------------------------------
 
+
         await addStockLocation({
           tx,
 
-          existing:
-            row.van,
+          existing: row.van,
 
-          productId:
-            row.factory.productId,
+          productId: row.factory.productId,
+          productName: row.factory.productName,
 
-          productName:
-            row.factory.productName,
+          nameL1: row.factory.nameL1 ?? "",
+          nameL2: row.factory.nameL2 ?? "",
+          image: row.factory.image ?? "",
 
-          sellingPrice:
-            row.factory.sellingPrice,
+          sellingPrice: row.factory.sellingPrice,
+          wholesalePrice: row.factory.wholesalePrice,
+          costPrice: row.factory.costPrice,
+          avgCost: row.factory.avgCost,
+          sortOrder: row.factory.sortOrder ?? 0,
+          locationType: "TRUCK",
+          locationRef: vehicleId,
+          tripId,
+          tripNo,
 
-          wholesalePrice:
-            row.factory.wholesalePrice,
-
-          costPrice:
-            row.factory.costPrice,
-
-          avgCost:
-            row.factory.avgCost,
-
-          locationType:
-            "TRUCK",
-
-          locationRef:
-            vehicleId,
 
           quantity,
         });
+
 
         // =================================================
         // STOCK MOVEMENT
@@ -711,11 +706,11 @@ export async function loadVehicle({
 
         tx.set(tripRef, {
 
-          id:tripId,
+          id: tripId,
           tripNo,
           tripSrNo,
           // =============================================
-          // ROUTE
+          // ROUTE 
           // =============================================
 
           routeId,

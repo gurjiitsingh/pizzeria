@@ -76,7 +76,7 @@ export default function VehicleLoadDetail({
   data,loadId
 }: Props) {
   const { load, items } = data;
-
+console.log("item-------------------------",items)
   const totalQuantity = items.reduce(
     (sum, item) => sum + item.quantity,
     0
@@ -147,20 +147,24 @@ console.log(
       {/* BACK */}
       {/* ================================================= */}
 <div className="flex justify-between">
-      <Link
-        href="/admin/distribution/loads/vehicle-loads"
-        className="
-          inline-flex
-          items-center
-          gap-2
-          text-sm
-          text-gray-600
-          hover:text-blue-600
-        "
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Back to Vehicle Loads
-      </Link>
+     <Link
+  href={
+    load.tripId
+      ? `/admin/distribution/trips/${load.tripId}`
+      : "/admin/distribution/loads/vehicle-loads"
+  }
+  className="
+    inline-flex
+    items-center
+    gap-2
+    text-sm
+    text-gray-600
+    hover:text-blue-600
+  "
+>
+  <ArrowLeft className="h-4 w-4" />
+  Back to Trip
+</Link>
   <PrintLoadButton loadId={loadId} />
 </div>
       {/* ================================================= */}

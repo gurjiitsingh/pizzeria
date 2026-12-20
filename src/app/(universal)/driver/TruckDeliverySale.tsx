@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import toast from "react-hot-toast";
 import { Search, Truck } from "lucide-react";
-
+import { saveDeiveryTruckReplacement } from "@/app/(universal)/action/distribution/sale/saveDeiveryTruckReplacement";
 import { unloadVehicle } from "@/app/(universal)/action/distribution/unloadVehicle";
 import { getStockLocationsAll } from "@/app/(universal)/action/distribution/getStockLocationsAll";
 
@@ -73,9 +73,10 @@ export default function TruckDeliverySale({
   customers,
 }: Props) {
   console.log("fact  ------------------", factoryStock)
-  // console.log("fact  ------------------", vehicles)
+  // console.log("fact  ------------------",  vehicles)
   // console.log("fact  ------------------", customers)
-
+  const [submitting, setSubmitting] = useState(false);
+  const [isReplacement, setIsReplacement] = useState(false);
   const [highlightIndex, setHighlightIndex] = useState(0);
   const [showDropdown, setShowDropdown] = useState(false);
 
@@ -140,11 +141,19 @@ export default function TruckDeliverySale({
   const paymentMethod = form.watch("paymentMethod");
 
 
-  const totalAmount = form.watch("items").reduce(
-    (sum, item) =>
-      sum + (item.quantity * item.wholesalePrice),
-    0
-  );
+  // const totalAmount = form.watch("items").reduce(
+  //   (sum, item) =>
+  //     sum + (item.quantity * item.wholesalePrice),
+  //   0
+  // );
+
+  const totalAmount = isReplacement
+    ? 0
+    : form.watch("items").reduce(
+      (sum, item) =>
+        sum + item.quantity * item.wholesalePrice,
+      0
+    );
 
 
   const dueAmount = Math.max(
@@ -192,6 +201,15 @@ export default function TruckDeliverySale({
     paymentStatus,
     totalAmount
   ]);
+
+  useEffect(() => {
+    if (isReplacement) {
+      form.setValue("paidAmount", 0);
+      form.setValue("dueAmount", 0);
+      form.setValue("totalAmount", 0);
+      form.setValue("paymentStatus", "PAID");
+    }
+  }, [isReplacement, form]);
 
   const [factoryData, setFactoryData] =
     useState<StockLocationType[]>(factoryStock);
@@ -274,7 +292,6 @@ export default function TruckDeliverySale({
   );
 
 
-  const [submitting, setSubmitting] = useState(false);
 
   const rows = vanStock.map((item) => {
     const factoryItem = factoryMap.get(item.productId);
@@ -333,27 +350,39 @@ export default function TruckDeliverySale({
       //   return;
       // }
 
-      const result = await saveDeiveryTruckSale({
+      const saleItems = isReplacement
+        ? items.map((item) => ({
+          ...item,
+          wholesalePrice: 0,
+        }))
+        : items;
+
+      const salePayload = {
         saleDate: data.saleDate,
         vehicleId: data.vehicleId,
         vehicleName: selectedVehicle.name,
         locationCode: selectedVehicle.locationCode,
         responsiblePerson:
           selectedVehicle.responsiblePersonName,
+
         paymentMethod: data.paymentMethod,
-        wholeSaleCutomerId:
-          data.wholeSaleCutomerId,
-        wholeSaleCutomerName:
-          data.wholeSaleCutomerName,
 
-        totalAmount: Number(data.totalAmount),
-        paidAmount: Number(data.paidAmount),
-        dueAmount: Number(data.dueAmount),
+        wholeSaleCutomerId: data.wholeSaleCutomerId,
+        wholeSaleCutomerName: data.wholeSaleCutomerName,
 
-        paymentStatus: data.paymentStatus,
+        totalAmount: isReplacement ? 0 : Number(data.totalAmount),
+        paidAmount: isReplacement ? 0 : Number(data.paidAmount),
+        dueAmount: isReplacement ? 0 : Number(data.dueAmount),
+
+        paymentStatus: isReplacement ? "PAID" as const : data.paymentStatus,
+
         remarks: data.remarks,
-        items,
-      });
+        items: saleItems,
+      };
+
+      const result = isReplacement
+        ? await saveDeiveryTruckReplacement(salePayload)
+        : await saveDeiveryTruckSale(salePayload);
 
       if (!result.success) {
         toast.error(result.message);
@@ -376,7 +405,7 @@ export default function TruckDeliverySale({
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)}>
-      <div className="min-h-screen   w-full">
+      <div className="min-h-screen p-1   w-full">
         {/* <div className="mb-6">
           <h1 className="text-3xl font-bold text-gray-800">
             Truck Delivery Sale
@@ -397,7 +426,33 @@ export default function TruckDeliverySale({
 
 
             <div className="flex items-end gap-1 flex-wrap   pb-3">
+              <div className="flex items-center gap-1">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={!isReplacement ? "default" : "outline"}
+                  onClick={() => setIsReplacement(false)}
+                  className={`h-9 px-3 text-xs ${!isReplacement
+                    ? "bg-blue-600 text-white hover:bg-blue-700"
+                    : "border-gray-300 text-gray-600"
+                    }`}
+                >
+                  Sale
+                </Button>
 
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={isReplacement ? "default" : "outline"}
+                  onClick={() => setIsReplacement(true)}
+                  className={`h-9 px-3 text-xs ${isReplacement
+                    ? "bg-orange-500 text-white hover:bg-orange-600"
+                    : "border-gray-300 text-gray-600"
+                    }`}
+                >
+                  Replace
+                </Button>
+              </div>
               {/* Sale Date */}
               <div className="flex flex-col">
                 <label className="text-xs text-gray-500">
@@ -409,7 +464,7 @@ export default function TruckDeliverySale({
                   {...form.register("saleDate", {
                     required: "Sale date is required",
                   })}
-                  className="h-9 w-40 text-sm"
+                  className="h-9 w-35 text-sm"
                 />
               </div>
 
@@ -425,7 +480,7 @@ export default function TruckDeliverySale({
                       value={field.value}
                       onValueChange={field.onChange}
                     >
-                      <SelectTrigger className="h-9 w-44 text-sm">
+                      <SelectTrigger className="h-9 w-25 text-sm">
                         <SelectValue placeholder="Select" />
                       </SelectTrigger>
 
@@ -450,18 +505,18 @@ export default function TruckDeliverySale({
                 <Input
                   value={selectedVehicle?.responsiblePersonName ?? ""}
                   disabled
-                  className="h-9 w-40 text-sm bg-gray-100"
+                  className="h-9 w-30 text-sm bg-gray-100"
                 />
               </div>
 
               {/* Customer */}
-              <div className="relative w-56">
+              <div className="relative w-45">
                 <label className="text-xs text-gray-500">Customer</label>
                 {/* INPUT */}
                 <div className="relative">
                   <Search
-                    size={14}
-                    className="absolute right-2 top-2.5 text-gray-400"
+                    size={12}
+                    className="absolute right-1 top-2.5 text-gray-400"
                   />
 
                   <input
@@ -475,7 +530,7 @@ export default function TruckDeliverySale({
                     onFocus={() => setShowDropdown(true)}
                     onKeyDown={handleKeyDown}
                     placeholder="Search"
-                    className="h-9 w-full border border-gray-300 rounded px-2 pr-6 text-sm"
+                    className="h-9 w-full border border-gray-300 rounded px-2 pr-1 text-sm"
                   />
                 </div>
 
@@ -521,7 +576,7 @@ export default function TruckDeliverySale({
                 <Input
                   value={totalAmount.toFixed(2)}
                   readOnly
-                  className="h-9 w-28 text-sm bg-gray-100"
+                  className="h-9 w-20 text-sm bg-gray-100"
                 />
               </div>
 
@@ -531,7 +586,7 @@ export default function TruckDeliverySale({
 
                 <select
                   {...form.register("paymentStatus")}
-                  className="h-9 w-36 border border-gray-300 rounded text-sm px-2"
+                  className="h-9 w-25 border border-gray-300 rounded text-sm px-2"
                 >
                   <option value="PAID">Paid</option>
                   <option value="PARTIAL">Partial</option>
@@ -542,7 +597,7 @@ export default function TruckDeliverySale({
               {/* Payment Method */}
               <div className="flex flex-col">
                 <label className="text-xs text-gray-500">
-                  Payment Method
+                  Pay Method
                 </label>
 
                 <Controller
@@ -553,7 +608,7 @@ export default function TruckDeliverySale({
                       value={field.value}
                       onValueChange={field.onChange}
                     >
-                      <SelectTrigger className="h-9 w-32 text-sm">
+                      <SelectTrigger className="h-9 w-20 text-sm">
                         <SelectValue placeholder="Select" />
                       </SelectTrigger>
 
@@ -581,7 +636,7 @@ export default function TruckDeliverySale({
                   {...form.register("paidAmount", {
                     valueAsNumber: true,
                   })}
-                  className="h-9 w-28 text-sm"
+                  className="h-9 w-20 text-sm"
                 />
               </div>
 
@@ -592,9 +647,10 @@ export default function TruckDeliverySale({
                 <Input
                   value={dueAmount.toFixed(2)}
                   readOnly
-                  className="h-9 w-28 text-sm bg-gray-100"
+                  className="h-9 w-20 text-sm bg-gray-100"
                 />
               </div>
+
 
               <Button
                 type='submit'
@@ -698,7 +754,7 @@ export default function TruckDeliverySale({
                                   No Image
                                 </div>
                               )}
-                             
+
                             </div>
                           </td>
                           <td className="text-center p-3 font-medium">

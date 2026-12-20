@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { getSchedule } from "@/app/(universal)/action/schedule/saveDaySchedule";
-
+import { useTranslation } from "@/hooks/useTranslation";
 type TimeSlot = {
   open: string;
   close: string;
@@ -43,9 +43,13 @@ function isValidSlot(slot: TimeSlot): boolean {
 export default function StoreOpenStatus({
   onStatusChange,
 }: Props) {
-  const [message, setMessage] = useState(
-    "Checking store status..."
-  );
+ 
+
+  const t = useTranslation();
+
+const [message, setMessage] = useState<string>(
+  t.storeStatus.checking
+);
 
   useEffect(() => {
     let cancelled = false;
@@ -135,18 +139,18 @@ export default function StoreOpenStatus({
 
         const currentlyActiveSlot = activeSlot ?? overnightSlot;
 
-        console.group("[STORE STATUS DEBUG]");
-        console.log("Restaurant weekday:", today);
-        console.log("Restaurant time:", currentTime);
-        console.log("Today's schedule:", todaySchedule);
-        console.log("Today's slots:", todaySlots);
-        console.log("Active slot:", currentlyActiveSlot);
-        console.groupEnd();
+        // console.group("[STORE STATUS DEBUG]");
+        // console.log("Restaurant weekday:", today);
+        // console.log("Restaurant time:", currentTime);
+        // console.log("Today's schedule:", todaySchedule);
+        // console.log("Today's slots:", todaySlots);
+        // console.log("Active slot:", currentlyActiveSlot);
+        // console.groupEnd();
 
         if (cancelled) return;
 
         if (currentlyActiveSlot) {
-          setMessage("🟢 Store is open now");
+         setMessage(t.storeStatus.openNow);
 
           onStatusChange(true, {
             open: currentlyActiveSlot.open,
@@ -183,14 +187,19 @@ export default function StoreOpenStatus({
         }
 
         if (nextSlot) {
-          setMessage(`🔴 Closed • Opens at ${nextSlot.open}`);
+         setMessage(
+  t.storeStatus.closedOpensAt.replace(
+    "{time}",
+    nextSlot.open
+  )
+);
 
           onStatusChange(false, {
             open: nextSlot.open,
             close: nextSlot.close,
           });
         } else {
-          setMessage("🔴 Closed");
+        setMessage(t.storeStatus.closed);
 
           onStatusChange(false, {
             open: "",

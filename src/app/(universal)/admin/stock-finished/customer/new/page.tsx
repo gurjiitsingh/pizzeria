@@ -1,6 +1,18 @@
-import NewWholeSaleCutomerForm from "../components/NewWholeSaleCutomerForm";
+ 
 
+import { getRoutes } from "@/app/(universal)/action/distribution/sale-route/getRoutes";
+import NewWholeSaleCutomerForm from "./NewWholeSaleCutomerForm";
 
-export default function Page() {
-  return <NewWholeSaleCutomerForm />;
+export default async function Page() {
+  const allRoutes = await getRoutes();
+
+  const activeRoutes = allRoutes.filter(
+    (route) => route.status === "ACTIVE"
+  );
+
+  return (
+    <NewWholeSaleCutomerForm
+      routes={activeRoutes}
+    />
+  );
 }

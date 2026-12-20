@@ -5,6 +5,9 @@ export type ProductStock = {
 
   // SNAPSHOT (avoid joins)
   name: string;
+  nameL1?: string;
+  nameL2?: string;
+  sortOrder?: number;
   image?: string;
   categoryId?: string;
   categoryName?: string;
@@ -33,14 +36,19 @@ stockValue:number;
   allowNegativeStock?: boolean;
 
   // META
-  updatedAt: number;
+  updatedAt?: number;
 };
 export type ProductStockType = {
-  id: string; // SAME as productId
+  id: string;
 
-stockValue: number;
-  // SNAPSHOT (avoid joins)
-  name: string;
+  stockValue: number;
+sortOrder?: number;
+  // PRODUCT NAMES
+  name: string;       // English
+  nameL1?: string;     // Global Language 1
+  nameL2?: string;     // Global Language 2
+
+  // SNAPSHOT
   image?: string;
   categoryId?: string;
   categoryName?: string;
@@ -55,27 +63,28 @@ stockValue: number;
   sku?: string;
   barcode?: string;
 
-
   sellingPrice: number;
   wholesalePrice?: number;
   costPrice: number;
   avgCost?: number;
   sellingUnit: string;
 
-  // 🔁 CONTROL
-  priceSyncEnabled: boolean; // 👈 VERY IMPORTANT
+  // CONTROL
+  priceSyncEnabled: boolean;
 
   trackInventory?: boolean;
   allowNegativeStock?: boolean;
 
   // META
-  updatedAt: number;
+  updatedAt?: number;
 };
 
 export type AddProductStockInput = {
   id: string;
+  sortOrder?: number;
   name: string;
-
+  nameL1?: string;
+  nameL2?: string;
   productMode: "raw_stock" | "finished_stock" | "simple";
 
   sellingPrice: number;

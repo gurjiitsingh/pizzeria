@@ -8,7 +8,7 @@ import { useSession } from "next-auth/react";
 import { UseSiteContext } from "@/SiteContext/SiteContext";
 import MiniCartContent from "./MiniCartcontent";
 import { MiniCartSubtotal } from "./MiniSubtotal";
-import ProccedWithEmail from "./components/ProccedWithEmail";
+ import ProccedWithEmail from "./components/ProccedWithEmail";
 import { useCartContext } from "@/store/CartContext";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/store/LanguageContext";
@@ -76,6 +76,7 @@ export const SideCart = () => {
 
   return (
     <div translate="no" className="z-50">
+      
       {
         !openEmailForm && (
           <AnimatePresence mode="wait" initial={false}>

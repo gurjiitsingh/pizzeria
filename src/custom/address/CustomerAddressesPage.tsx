@@ -209,28 +209,37 @@ const result = editingId
   ? await updateRegisteredCustomerAddress(editingId, addressData)
   : await addRegisteredCustomerAddress(addressData);
 
-      if (!result.success) {
-        setError(result.error);
-        return;
-      }
+if (!result.success) {
+  setError(result.error);
+  return;
+}
 
-      const refreshed = await getRegisteredCustomerAddresses();
+// For editing, the ID is already known.
+// For a new address, use the ID returned by the server action.
+const savedAddressId = editingId || result.addressId;
 
-      if (!refreshed.success) {
-        setError(
-          "Address saved, but we could not reload it. Please return to checkout and refresh."
-        );
-        return;
-      }
+if (!savedAddressId) {
+  setError("Address was saved, but the server did not return its ID.");
+  return;
+}
 
- const savedAddress = editingId
-  ? refreshed.data.find((item) => item.id === editingId)
-  : [...refreshed.data].reverse().find(
-      (item) =>
-        item.addressLine1 === form.addressLine1 &&
-        item.mobNo === form.mobNo &&
-        item.city === form.city
-    );
+const refreshed = await getRegisteredCustomerAddresses();
+
+if (!refreshed.success) {
+  setError("Address saved, but we could not reload your addresses. Please refresh.");
+  return;
+}
+
+const savedAddress = refreshed.data.find(
+  (item) => item.id === savedAddressId
+);
+
+if (!savedAddress) {
+  setError("Address saved, but it could not be found in your address list. Please refresh.");
+  return;
+}
+
+ 
 
       if (!savedAddress) {
         setError(

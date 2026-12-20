@@ -7,6 +7,14 @@ import React, {
   useState,
 } from "react";
 
+
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+
 import {
   Search,
   AlertTriangle,
@@ -29,6 +37,7 @@ import { InventoryItemType } from "@/lib/types/InventoryItemType";
 import { ProductStockType } from "@/lib/types/productStockType";
 import Link from "next/link";
 import TableRows from "./TableRows";
+import EditProduct from "./editform/componets/EditProduct";
 
 
 type Props = {
@@ -46,9 +55,27 @@ export default function ListView({
   const [search, setSearch] =
     useState("");
 
-
+  const [editingProductId, setEditingProductId] =
+    useState<string | null>(null);
 
   // FILTER
+  // useEffect(() => {
+  //   let list = [...products];
+
+  //   if (search) {
+  //     const q = search.toLowerCase();
+
+  //     list = list.filter((item) =>
+  //       item.name
+  //         ?.toLowerCase()
+  //         .includes(q)
+  //     );
+  //   }
+
+  //   setFiltered(list);
+  // }, [search, products]);
+
+  // FILTER + SORT
   useEffect(() => {
     let list = [...products];
 
@@ -56,14 +83,24 @@ export default function ListView({
       const q = search.toLowerCase();
 
       list = list.filter((item) =>
-        item.name
-          ?.toLowerCase()
-          .includes(q)
+        item.name?.toLowerCase().includes(q)
       );
     }
 
+    // Sort ascending; missing/zero values appear last.
+    list.sort((a, b) => {
+      const orderA = Number(a.sortOrder ?? 0);
+      const orderB = Number(b.sortOrder ?? 0);
+
+      if (orderA === 0 && orderB !== 0) return 1;
+      if (orderB === 0 && orderA !== 0) return -1;
+
+      return orderA - orderB;
+    });
+
     setFiltered(list);
   }, [search, products]);
+
 
   // STATS
   const totalItems = useMemo(() => {
@@ -89,23 +126,23 @@ export default function ListView({
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
 
         <div className="flex items-center gap-3">
-                <div className="h-11 w-11 rounded-2xl bg-rose-100 flex items-center justify-center">
-                  <Package2
-                    size={22}
-                    className="text-rose-600"
-                  />
-                </div>
+          <div className="h-11 w-11 rounded-2xl bg-rose-100 flex items-center justify-center">
+            <Package2
+              size={22}
+              className="text-rose-600"
+            />
+          </div>
 
-                <div>
-                  <h1 className="text-2xl font-bold text-gray-800">
-                    Prodcut Stock Management
-                  </h1>
+          <div>
+            <h1 className="text-2xl font-bold text-gray-800">
+              Prodcut Stock Management
+            </h1>
 
-                  <p className="text-sm text-gray-500">
-                    Manage finished items stock
-                   </p>
-                </div>
-              </div>
+            <p className="text-sm text-gray-500">
+              Manage finished items stock
+            </p>
+          </div>
+        </div>
         {/* TOTAL */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
           <div className="flex items-center justify-between">
@@ -180,7 +217,7 @@ export default function ListView({
           <div className="relative w-full lg:max-w-md">
             <Search
               size={18}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"
             />
 
             <input
@@ -196,21 +233,21 @@ export default function ListView({
 
           {/* INFO */}
           <div className="flex gap-3 items-center">
-             <Link
-            href="/admin/stock-finished/products/add"
-            className="inline-flex items-center justify-center rounded-xl bg-red-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-[#00796b]"
-          >
-            + Products
-          </Link>
-          <div className="text-sm text-gray-500">
-            Showing{" "}
-            <span className="font-semibold text-gray-700">
-              {filtered.length}
-            </span>{" "}
-            inventory items
-          </div>
+            <Link
+              href="/admin/stock-finished/products/add"
+              className="inline-flex items-center justify-center rounded-xl bg-red-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-[#00796b]"
+            >
+              + Products
+            </Link>
+            <div className="text-sm text-gray-500">
+              Showing{" "}
+              <span className="font-semibold text-gray-700">
+                {filtered.length}
+              </span>{" "}
+              inventory items
+            </div>
 
-</div>
+          </div>
         </div>
       </div>
 
@@ -223,12 +260,17 @@ export default function ListView({
                 <TableHead className="py-4">
                   Item
                 </TableHead>
-
-                  <TableHead>
+                <TableHead className="w-28">
+                  Sort Order
+                </TableHead>
+                <TableHead>
+                  Image
+                </TableHead>
+                <TableHead>
                   W Sale Price
                 </TableHead>
-                 
-              
+
+
                 {/* <TableHead>
                   SKU
                 </TableHead> */}
@@ -246,9 +288,9 @@ export default function ListView({
                 <TableHead>
                   Value
                 </TableHead>
-                <TableHead>
+                {/* <TableHead>
                   Min Stock
-                </TableHead>
+                </TableHead> */}
 
                 {/* <TableHead>
                   Cost Price
@@ -260,31 +302,30 @@ export default function ListView({
                 <TableHead>
                   Maintain Live
                 </TableHead>
-                  <TableHead>
+                <TableHead>
                   Category
                 </TableHead>
 
-                {/* <TableHead className="text-right pr-5">
+                <TableHead className="text-right pr-5">
                   Actions
-                </TableHead> */}
+                </TableHead>
               </TableRow>
             </TableHeader>
 
             <TableBody>
               {filtered.length > 0 ? (
 
-                filtered.map(
-                  (item) => (
-                    <TableRows
-                      key={item.id}
-                      item={item}
-                    />
-                  )
-                )
+                filtered.map((item) => (
+                  <TableRows
+                    key={item.id}
+                    item={item}
+                    onEdit={() => setEditingProductId(item.id)}
+                  />
+                ))
               ) : (
                 <TableRow>
                   <td
-                    colSpan={8}
+                    colSpan={10}
                     className="text-center py-16 text-gray-400"
                   >
                     No inventory items found
@@ -295,6 +336,26 @@ export default function ListView({
           </Table>
         </div>
       </div>
+
+      <Dialog
+        open={!!editingProductId}
+        onOpenChange={(open) => {
+          if (!open) setEditingProductId(null);
+        }}
+      >
+        <DialogContent className="max-w-lg bg-slate-200">
+          <DialogHeader>
+            <DialogTitle>Change Product Image</DialogTitle>
+          </DialogHeader>
+
+          {editingProductId && (
+            <EditProduct
+              id={editingProductId}
+              onClose={() => setEditingProductId(null)}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
