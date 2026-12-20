@@ -189,66 +189,62 @@ const [editingId, setEditingId] = useState<string | null>(editId);
   }
 
 
-async function save(event: React.FormEvent<HTMLFormElement>) {
+  async function save(event: React.FormEvent<HTMLFormElement>) {
   event.preventDefault();
   setError("");
 
   startTransition(async () => {
     try {
- const addressData: CreateCustomerAddressInput = {
-  ...form,
-  email: "",
-  country: "India",
-  portal: "",
-  staircase: "",
-  floor: "",
-  door: "",
-};
+      const addressData: CreateCustomerAddressInput = {
+        ...form,
+        email: "",
+        country: "India",
+        portal: "",
+        staircase: "",
+        floor: "",
+        door: "",
+      };
 
-const result = editingId
-  ? await updateRegisteredCustomerAddress(editingId, addressData)
-  : await addRegisteredCustomerAddress(addressData);
+      const result = editingId
+        ? await updateRegisteredCustomerAddress(editingId, addressData)
+        : await addRegisteredCustomerAddress(addressData);
 
-if (!result.success) {
-  setError(result.error);
-  return;
-}
+      if (!result.success) {
+        setError(result.error);
+        return;
+      }
 
-// For editing, the ID is already known.
-// For a new address, use the ID returned by the server action.
-const savedAddressId = editingId || result.addressId;
+      // The server action already returns the saved address and its ID.
+      const savedAddress = result.data;
 
-if (!savedAddressId) {
-  setError("Address was saved, but the server did not return its ID.");
-  return;
-}
+      if (!savedAddress?.id) {
+        console.error(
+          "[CheckoutAddressForm] Saved address has no ID:",
+          savedAddress
+        );
 
-const refreshed = await getRegisteredCustomerAddresses();
-
-if (!refreshed.success) {
-  setError("Address saved, but we could not reload your addresses. Please refresh.");
-  return;
-}
-
-const savedAddress = refreshed.data.find(
-  (item) => item.id === savedAddressId
-);
-
-if (!savedAddress) {
-  setError("Address saved, but it could not be found in your address list. Please refresh.");
-  return;
-}
-
- 
-
-      if (!savedAddress) {
         setError(
-          "Address saved, but its ID could not be determined. Please return to checkout and select the address."
+          "Address was saved, but the server did not return a valid address ID."
         );
         return;
       }
 
-      // Save the selected address for the existing checkout flow.
+      // Update the local saved-address list.
+      setAddresses((current) => {
+        const exists = current.some(
+          (item) => item.id === savedAddress.id
+        );
+
+        if (exists) {
+          return current.map((item) =>
+            item.id === savedAddress.id ? savedAddress : item
+          );
+        }
+
+        return [...current, savedAddress];
+      });
+
+      // Save the selected address for checkout.
       localStorage.setItem(
         "customer_address",
         JSON.stringify({ ...savedAddress, userId })
@@ -268,26 +264,125 @@ if (!savedAddress) {
         }`.trim()
       );
 
-      // Only allow navigation back to the local checkout page.
-     if (returnTo === "/checkout") {
-  const query = new URLSearchParams({
-    addressId: savedAddress.id,
-  });
+      // Return to checkout when this form was opened from checkout.
+      if (returnTo === "/checkout") {
+        const query = new URLSearchParams({
+          addressId: savedAddress.id,
+        });
 
-  window.location.assign(`/checkout?${query.toString()}`);
-  return;
-}
+        window.location.assign(`/checkout?${query.toString()}`);
+        return;
+      }
 
-// If opened from another page, stay on this form.
-setAddresses(refreshed.data);
-setEditingId(null);
-setForm({ ...emptyAddress });
+      // Otherwise, remain on this page.
+      setEditingId(null);
+      setForm({ ...emptyAddress });
     } catch (error) {
       console.error("Failed to save customer address:", error);
       setError("Unable to save the address. Please try again.");
     }
   });
 }
+
+// async function save(event: React.FormEvent<HTMLFormElement>) {
+//   event.preventDefault();
+//   setError("");
+
+//   startTransition(async () => {
+//     try {
+//  const addressData: CreateCustomerAddressInput = {
+//   ...form,
+//   email: "",
+//   country: "India",
+//   portal: "",
+//   staircase: "",
+//   floor: "",
+//   door: "",
+// };
+
+// const result = editingId
+//   ? await updateRegisteredCustomerAddress(editingId, addressData)
+//   : await addRegisteredCustomerAddress(addressData);
+
+// if (!result.success) {
+//   setError(result.error);
+//   return;
+// }
+
+// // For editing, the ID is already known.
+// // For a new address, use the ID returned by the server action.
+// const savedAddressId = editingId || result.addressId;
+
+// if (!savedAddressId) {
+//   setError("Address was saved, but the server did not return its ID.");
+//   return;
+// }
+
+// const refreshed = await getRegisteredCustomerAddresses();
+
+// if (!refreshed.success) {
+//   setError("Address saved, but we could not reload your addresses. Please refresh.");
+//   return;
+// }
+
+// const savedAddress = refreshed.data.find(
+//   (item) => item.id === savedAddressId
+// );
+
+// if (!savedAddress) {
+//   setError("Address saved, but it could not be found in your address list. Please refresh.");
+//   return;
+// }
+
+ 
+
+//       if (!savedAddress) {
+//         setError(
+//           "Address saved, but its ID could not be determined. Please return to checkout and select the address."
+//         );
+//         return;
+//       }
+
+//       // Save the selected address for the existing checkout flow.
+//       localStorage.setItem(
+//         "customer_address",
+//         JSON.stringify({ ...savedAddress, userId })
+//       );
+
+//       localStorage.setItem(
+//         "customer_address_Id",
+//         savedAddress.id
+//       );
+
+//       localStorage.setItem("order_user_Id", userId);
+
+//       localStorage.setItem(
+//         "customer_name",
+//         `${savedAddress.firstName ?? ""} ${
+//           savedAddress.lastName ?? ""
+//         }`.trim()
+//       );
+
+//       // Only allow navigation back to the local checkout page.
+//      if (returnTo === "/checkout") {
+//   const query = new URLSearchParams({
+//     addressId: savedAddress.id,
+//   });
+
+//   window.location.assign(`/checkout?${query.toString()}`);
+//   return;
+// }
+
+// // If opened from another page, stay on this form.
+// setAddresses(refreshed.data);
+// setEditingId(null);
+// setForm({ ...emptyAddress });
+//     } catch (error) {
+//       console.error("Failed to save customer address:", error);
+//       setError("Unable to save the address. Please try again.");
+//     }
+//   });
+// }
 
 async function refreshAddresses() {
   const result = await getRegisteredCustomerAddresses();
